@@ -1,5 +1,6 @@
-import { initial, step } from '../../game/fishing.ts';
-import type { FishingEvent, FishingInput, FishingState } from '../../game/fishing.ts';
+import { autoUpgradeBoat, upgradeBoat } from './game/progression.ts';
+import { initial, step } from './game/fishing.ts';
+import type { FishingEvent, FishingInput, FishingState } from './game/fishing.ts';
 
 export const FIXED_SECONDS = 1 / 60;
 export const MAX_DELTA_SECONDS = .1;
@@ -8,10 +9,11 @@ export interface RuntimeEvent { frame: number; type: Exclude<FishingEvent, null>
 export interface RuntimeFrame { state: FishingState; frame: number; steps: number; events: RuntimeEvent[]; alpha: number }
 export type RuntimeInput = FishingInput | ((state: FishingState, frame: number) => FishingInput);
 const held = (i: FishingInput) => !!i.pointer?.down || i.keys.some(k => k===' ' || k==='Space' || k==='Enter');
-const copy = (s: FishingState): FishingState => ({...s,boat:{...s.boat,destination:{...s.boat.destination}},target:{...s.target},species:{...s.species}});
+const copy = (s: FishingState): FishingState => ({...s,log:[...s.log],boat:{...s.boat,destination:{...s.boat.destination}},target:{...s.target},species:{...s.species},fishPosition:s.fishPosition?{...s.fishPosition}:null});
 
 /** Fixed-clock bridge only: no DOM, render dependencies, timers or backend. */
 export function createRuntime(seed: FishingState = initial) {
+  let world: ((state: FishingState, frame: number) => FishingInput['encounter']) | undefined;
   let state=copy(seed), frame=0, accumulator=0, hidden=false;
   let timestamp: number | null=null;
   let sampledHeld=false, pendingPress: FishingInput | null=null;
@@ -31,7 +33,9 @@ export function createRuntime(seed: FishingState = initial) {
     while(accumulator+1e-10>=FIXED_SECONDS && count<MAX_STEPS) {
       let command=typeof input==='function'?input(state,frame):input;
       if(pendingPress) { command=pendingPress; pendingPress=null; }
+      if (world) command = { ...command, encounter: world(state, frame) };
       state=step(state,command,frame);
+      if(state.event==='catch')state=autoUpgradeBoat(state);
       if(state.event) events.push({frame,type:state.event,state});
       frame++;count++;accumulator=Math.max(0,accumulator-FIXED_SECONDS);
     }
@@ -53,6 +57,14 @@ export function createRuntime(seed: FishingState = initial) {
   function reset(next: FishingState=initial) {
     state=copy(next);frame=0;accumulator=0;timestamp=null;pendingPress=null;sampledHeld=false;
   }
-  return {get state(){return state;},get frame(){return frame;},advance,tick,setHidden,reset};
+  function updateState(update: (current: FishingState) => FishingState): FishingState {
+    state=copy(update(copy(state)));return state;
+  }
+  function upgrade(): boolean {
+    const upgraded=upgradeBoat(state);
+    if(upgraded===state)return false;
+    state=upgraded;return true;
+  }
+  return {setWorld(provider: typeof world) { world = provider; },get state(){return state;},get frame(){return frame;},advance,tick,setHidden,reset,upgrade,updateState};
 }
 export type FishingRuntime=ReturnType<typeof createRuntime>;

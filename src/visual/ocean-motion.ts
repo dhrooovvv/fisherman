@@ -23,7 +23,7 @@ export function raftPose(time:number,state:RaftMotionState={}) {
   const a=sample(-1.4,-1.05),b=sample(1.4,-1.05),c=sample(-1.4,1.05),d=sample(1.4,1.05);
   const age=Math.max(0,(state.phaseFrame??0)/60),tension=Math.max(0,Math.min(1,state.tension??0));
   const impulse=(frequency:number,decay:number)=>Math.sin(age*frequency)*Math.exp(-age*decay);
-  const action=state.phase==='casting'?.012*impulse(5.2,2):state.phase==='caught'?.014*impulse(6,2.1):state.phase==='reeling'?.006*Math.sin(age*2.7)*(1-Math.exp(-age*4))*tension:0;
+  const action=state.phase==='casting'?.012*impulse(5.2,2):state.phase==='caught'?.014*impulse(6,2.1):state.phase==='reeling'?(.006+.008*(state.fishPull??0))*Math.sin(age*2.7)*(1-Math.exp(-age*4))*tension:0;
   return{x,y:(a+b+c+d)*.25+action*.35,z,
     pitch:-Math.atan(((c+d)-(a+b))/4.2)+action,
     roll:Math.atan(((b+d)-(a+c))/5.6)-action*.75,

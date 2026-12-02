@@ -1,1 +1,38 @@
-{"$schema":"https://developers.reddit.com/schema/config-file.v1.json","name":"slackwater-fish","post":{"dir":"dist/client","entrypoints":{"default":{"entry":"index.html","height":"tall"}}},"scripts":{"build":"npm run build","dev":"npm run build -- --watch"}}
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "holyfishwater",
+  "post": {
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": {
+        "entry": "index.html",
+        "height": "tall"
+      }
+    }
+  },
+  "scripts": {
+    "build": "npm run build",
+    "dev": "node scripts/devvit-watch.mjs"
+  },
+  "dev": {
+    "subreddit": "holyfishwater_dev"
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "permissions": {
+    "reddit": true
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "create fishing game",
+        "description": "create a playable fishing lagoon post",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-create"
+      }
+    ]
+  }
+}
